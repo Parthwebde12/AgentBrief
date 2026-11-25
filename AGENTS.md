@@ -1,3 +1,6 @@
+# Design
+Follow the ui-builder skill. Palette: white background, #222 text, #E5E5E5 borders, one blue accent (#2563EB). No gradients or shadows.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
