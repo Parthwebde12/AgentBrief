@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -8,10 +8,13 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import {
   createNoteAction,
   deleteNoteAction,
   updateNoteAction,
+  compileAgentsAction,
+  applyAgentsAction,
 } from "./actions";
 
 const TYPES = ["decision", "convention", "setup", "gotcha"];
@@ -22,7 +25,7 @@ function today() {
 }
 
 function NoteForm({ note, onClose }) {
-  const [open, setOpen] = useState(Boolean(note));
+  const [open, setOpen] = useState(true);
   const action = note ? updateNoteAction : createNoteAction;
 
   return (
@@ -31,13 +34,18 @@ function NoteForm({ note, onClose }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold"
+        aria-expanded={open}
       >
         <span>{note ? "Edit note" : "New note"}</span>
         {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
       </button>
 
       {open ? (
-        <form action={action} className="px-5 pb-5">
+        <form
+          action={action}
+          onSubmit={note ? undefined : onClose}
+          className="px-5 pb-5"
+        >
           {note ? <input type="hidden" name="id" value={note.id} /> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
@@ -153,6 +161,21 @@ export default function NoteManager({ notes }) {
   const [type, setType] = useState("all");
   const [selectedId, setSelectedId] = useState(notes[0]?.id || null);
   const [creating, setCreating] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [compileError, setCompileError] = useState("");
+  const [compiling, setCompiling] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const previousNoteCount = useRef(notes.length);
+
+  useEffect(() => {
+    if (notes.length > previousNoteCount.current) {
+      setCreating(false);
+      setSelectedId(notes[0]?.id || null);
+    }
+    previousNoteCount.current = notes.length;
+  }, [notes]);
+
+  const isFiltering = query.trim().length > 0 || type !== "all";
 
   const filtered = notes.filter((note) => {
     const matchesType = type === "all" || note.type === type;
@@ -162,44 +185,144 @@ export default function NoteManager({ notes }) {
 
   const selected = notes.find((note) => note.id === selectedId) || null;
 
+  async function handleCompile() {
+    setCompiling(true);
+    setCompileError("");
+    setPreview(null);
+
+    try {
+      const result = await compileAgentsAction();
+      if (result.error) {
+        setCompileError(result.error);
+      } else {
+        setPreview(result);
+      }
+    } catch (error) {
+      setCompileError(error instanceof Error ? error.message : "Could not compile AGENTS.md");
+    } finally {
+      setCompiling(false);
+    }
+  }
+
+  async function handleApply() {
+    if (!preview) return;
+
+    setApplying(true);
+    setCompileError("");
+
+    try {
+      const result = await applyAgentsAction(preview.proposed);
+      if (result.error) {
+        setCompileError(result.error);
+      } else {
+        setPreview({ ...preview, current: preview.proposed, diff: "" });
+      }
+    } catch (error) {
+      setCompileError(error instanceof Error ? error.message : "Could not apply AGENTS.md");
+    } finally {
+      setApplying(false);
+    }
+  }
+
   return (
-    <main className="mx-auto min-h-screen max-w-280 px-4 py-5 sm:px-6">
+    <main className="mx-auto min-h-screen w-full max-w-280 px-4 py-5 sm:px-6">
       <header className="mb-5 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">AgentBrief</h1>
-          <p className="mt-1 text-sm text-[#666666]">{notes.length} local notes</p>
+          <p className="mt-1 text-sm text-[#666666]" aria-live="polite">
+            {notes.length} {notes.length === 1 ? "local note" : "local notes"}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedId(null);
-            setCreating(true);
-          }}
-          className="flex h-9 shrink-0 items-center gap-2 rounded-md bg-[#2563EB] px-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
-        >
-          <Plus size={16} />
-          New note
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCompile}
+            disabled={compiling}
+            className="h-9 rounded-md border border-[#E5E5E5] px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {compiling ? "Compiling..." : "Compile AGENTS.md"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedId(null);
+              setCreating(true);
+            }}
+            className="flex h-9 items-center gap-2 rounded-md bg-[#2563EB] px-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          >
+            <Plus size={16} />
+            New note
+          </button>
+        </div>
       </header>
 
+      {compileError ? (
+        <div
+          role="alert"
+          className="mb-5 rounded-md border border-[#DC2626] px-4 py-3 text-sm text-[#DC2626]"
+        >
+          {compileError}
+        </div>
+      ) : null}
+
+      {preview ? (
+        <section
+          className="mb-5 overflow-hidden rounded-lg border border-[#E5E5E5]"
+          aria-label="AGENTS.md preview"
+        >
+          <div className="flex items-center justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3">
+            <div>
+              <h2 className="font-semibold">AGENTS.md preview</h2>
+              <p className="mt-1 text-sm text-[#777777]">Review the changes before applying.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                className="h-9 rounded-md border border-[#E5E5E5] px-3 text-sm"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleApply}
+                disabled={applying || preview.current === preview.proposed}
+                className="h-9 rounded-md bg-[#2563EB] px-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {applying ? "Applying..." : preview.current === preview.proposed ? "Already applied" : "Apply"}
+              </button>
+            </div>
+          </div>
+          <pre className="max-h-96 overflow-auto whitespace-pre-wrap px-4 py-4 font-mono text-xs leading-6">
+            {preview.diff || preview.proposed}
+          </pre>
+        </section>
+      ) : null}
+
       <div className="grid min-h-140 overflow-hidden rounded-lg border border-[#E5E5E5] md:min-h-170 md:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="border-b border-[#E5E5E5] md:border-b-0 md:border-r">
+        <aside
+          className="border-b border-[#E5E5E5] md:border-b-0 md:border-r"
+          aria-label="Notes"
+        >
           <div className="border-b border-[#E5E5E5] p-3">
             <label className="relative block">
               <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777777]"
+                aria-hidden="true"
               />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search notes"
+                aria-label="Search notes"
                 className="h-9 w-full rounded-md border border-[#E5E5E5] pl-9 pr-3 text-sm outline-none focus:border-[#2563EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
               />
             </label>
             <select
               value={type}
               onChange={(event) => setType(event.target.value)}
+              aria-label="Filter notes by type"
               className="mt-2 h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm focus:border-[#2563EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
             >
               <option value="all">All types</option>
@@ -220,6 +343,7 @@ export default function NoteManager({ notes }) {
                   setSelectedId(note.id);
                   setCreating(false);
                 }}
+                aria-current={selectedId === note.id ? "true" : undefined}
                 className={`block w-full border-b border-[#E5E5E5] px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563EB] ${
                   selectedId === note.id ? "bg-[#F7F7F7]" : "bg-white hover:bg-[#FAFAFA]"
                 }`}
@@ -231,14 +355,14 @@ export default function NoteManager({ notes }) {
               </button>
             ))}
             {filtered.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-[#777777]">
-                No notes match this search.
-              </p>
+              <div className="px-4 py-6 text-sm text-[#777777]" aria-live="polite">
+                {isFiltering ? "No notes match this search." : "No notes yet."}
+              </div>
             ) : null}
           </div>
         </aside>
 
-        <section className="min-w-0 bg-white">
+        <section className="min-w-0 bg-white" aria-label="Note details">
           {creating ? (
             <NoteForm
               note={null}
@@ -286,17 +410,31 @@ export default function NoteManager({ notes }) {
                   </form>
                 </div>
               </div>
-              <pre className="whitespace-pre-wrap px-5 py-5 font-mono text-sm leading-7">
-                {selected.content}
-              </pre>
+              <article className="note-content px-5 py-5 text-sm leading-7">
+                <ReactMarkdown>{selected.content}</ReactMarkdown>
+              </article>
               <NoteForm
                 note={selected}
                 onClose={() => setSelectedId(selected.id)}
               />
             </>
           ) : (
-            <div className="flex min-h-90 items-center justify-center px-5 text-sm text-[#777777] md:min-h-170">
-              Select a note or create a new one.
+            <div className="flex min-h-90 flex-col items-center justify-center px-5 text-center text-sm text-[#777777] md:min-h-170">
+              {notes.length === 0 ? (
+                <>
+                  <p className="font-medium text-[#222222]">Your first note starts here.</p>
+                  <p className="mt-1">Capture a decision, convention, setup, or gotcha.</p>
+                  <button
+                    type="button"
+                    onClick={() => setCreating(true)}
+                    className="mt-4 h-9 rounded-md bg-[#2563EB] px-4 text-sm font-semibold text-white"
+                  >
+                    Create a note
+                  </button>
+                </>
+              ) : (
+                <p>Select a note to view it.</p>
+              )}
             </div>
           )}
         </section>

@@ -9,7 +9,9 @@ import {
   updateNoteSchema,
 } from "./schemas.js";
 
-const MEMORY_ROOT = path.resolve(process.cwd(), "memory");
+export const MEMORY_ROOT = process.env.MEMORY_DIR
+  ? path.resolve(process.env.MEMORY_DIR)
+  : path.resolve(process.cwd(), "memory");
 const TYPE_DIRECTORIES = {
   decision: "decisions",
   convention: "conventions",

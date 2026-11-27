@@ -46,3 +46,9 @@ export const updateNoteSchema = noteContentSchema
     (note) => Object.values(note).some((value) => value !== undefined),
     "At least one note field must be provided",
   );
+
+export const compiledAgentsSchema = z
+  .object({
+    content: z.string().trim().min(1).max(200000),
+  })
+  .strict();
