@@ -206,6 +206,11 @@ export async function createNote(input) {
   const filePath = getNotePath(note.type, id);
 
   await assertDirectory(MEMORY_ROOT);
+  const existingPaths = await findNotePaths(id);
+  if (existingPaths.length > 0) {
+    throw new Error(`A note with the ID "${id}" already exists`);
+  }
+
   await assertDirectory(getCategoryDirectory(note.type), true);
   await writeFile(filePath, serializeNote({ ...note, id }), {
     encoding: "utf8",
