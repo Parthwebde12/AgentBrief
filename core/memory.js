@@ -186,7 +186,7 @@ function assertUniqueNotePath(paths, id) {
 }
 
 export async function listNotes() {
-  await assertDirectory(MEMORY_ROOT);
+  await assertDirectory(MEMORY_ROOT, true);
   const notes = [];
   const seenIds = new Set();
 

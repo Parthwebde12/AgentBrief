@@ -6,11 +6,16 @@ import path from "node:path";
 
 test("memory operations", async (t) => {
   const memoryDir = await mkdtemp(path.join(os.tmpdir(), "agentbrief-"));
+  await rm(memoryDir, { recursive: true, force: true });
   process.env.MEMORY_DIR = memoryDir;
 
   const { createNote, listNotes, readNote, updateNote } = await import("./memory.js");
 
   try {
+    await t.test("listNotes creates a missing memory directory", async () => {
+      assert.deepEqual(await listNotes(), []);
+    });
+
     await t.test("createNote rejects duplicate IDs across note types", async () => {
       const baseNote = {
         title: "Shared title",

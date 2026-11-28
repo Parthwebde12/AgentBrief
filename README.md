@@ -1,80 +1,131 @@
 # AgentBrief
 
-AgentBrief is a local-first notes manager for engineering decisions, conventions,
-setup instructions, and gotchas. It compiles active, public notes into a managed
-section of `AGENTS.md` with Groq. Existing instructions are preserved, and you
-review the complete proposed diff before applying it.
+AgentBrief is a local-first workspace for capturing engineering decisions and
+turning useful project knowledge into a reviewed, AI-assisted `AGENTS.md`
+section.
 
-## Requirements
+Record conventions, setup steps, decisions, and gotchas as Markdown notes. When
+you compile, AgentBrief asks Groq to organize eligible notes into concise
+engineering instructions. You can inspect the proposed diff before applying
+it; existing `AGENTS.md` content is preserved.
+
+## What it does
+
+- Create, edit, search, filter, and delete notes from a simple web interface.
+- Organize notes by type: `decision`, `convention`, `setup`, or `gotcha`.
+- Track note status, date, tags, and whether a note is private.
+- Compile active, public notes into an AgentBrief-managed section at the end of
+  `AGENTS.md`.
+- Review the generated content and diff before choosing to apply it.
+- Keep notes and generated instructions as local files—no database required.
+
+## Quick start
+
+### Requirements
 
 - Node.js 20.9 or newer
 - A Groq API key to use the compile feature
 
-## Getting started
-
-Install dependencies and start the development server:
+### Install and run
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Notes can be created,
-edited, searched, filtered by type, and deleted without configuring an API key.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). You can create and manage
+notes without a Groq API key; the key is only needed to compile them into
+`AGENTS.md`.
 
-To compile notes, add your key to `.env.local`:
+### Configure Groq
+
+Create a `.env.local` file in the project root:
 
 ```dotenv
 GROQ_API_KEY=your-groq-api-key
+# Optional: defaults to openai/gpt-oss-20b
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
-The key is read only by the server and must not be committed. Optional settings:
+Restart the development server after changing environment variables. Keep the
+API key private; `.env.local` is ignored by Git.
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `GROQ_API_KEY` | — | API key required for compilation |
 | `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model used to compile notes |
-| `MEMORY_DIR` | `memory` | Directory containing Markdown notes |
-| `OUTPUT_PATH` | `AGENTS.md` | Destination for the reviewed compiled output |
+| `MEMORY_DIR` | `memory` | Directory where Markdown notes are stored |
+| `OUTPUT_PATH` | `AGENTS.md` | File where the reviewed instructions are written |
 
-Relative paths are resolved from the project directory.
+Relative `MEMORY_DIR` and `OUTPUT_PATH` values are resolved from the project
+directory.
 
-## Notes and privacy
+## Working with notes
 
-Notes are Markdown files with YAML front matter, stored under `memory/` by type:
-`decisions/`, `conventions/`, `setup/`, and `gotchas/`. The note title generates
-its ID; duplicate IDs are rejected. Notes support the types above, statuses
-`active`, `superseded`, or `draft`, comma-separated tags, a date, and a private
-flag.
+Notes are Markdown files with YAML front matter, stored by type:
 
-Private notes, drafts, and superseded notes are excluded from requests to Groq.
-When you choose **Compile AGENTS.md**, active public notes and the existing
-`AGENTS.md` instructions are sent to Groq so it can avoid duplication. Do not put
-secrets in public notes or in `AGENTS.md`. The app shows a preview and diff; the
-output file is not changed until you choose **Apply**. AI output can be wrong,
-so review the proposal before applying it.
-
-## Build and run
-
-```bash
-npm run build
-npm start
+```text
+memory/
+├── decisions/
+├── conventions/
+├── setup/
+└── gotchas/
 ```
 
-The development and production servers bind to `127.0.0.1`. AgentBrief has no
-login or multi-user authorization; do not expose it directly to a network or the
-public internet.
+Each note has a title, type, status (`active`, `superseded`, or `draft`), date,
+tags, a private flag, and Markdown content. AgentBrief derives a URL- and
+file-safe ID from the title; duplicate IDs are not allowed.
 
-Notes and the generated `AGENTS.md` are stored on local disk. Back up the
-`memory/` directory and the configured output file. Hosting on an ephemeral
-serverless filesystem or multiple app instances is unsupported unless you first
-provide shared persistent storage and suitable authentication.
+The `memory/` directory is created automatically and is ignored by Git so local
+notes are not included in commits. Back up or move this directory separately
+when changing machines.
 
-Run the checks with:
+Only **active, public notes** are included when compiling. Draft, superseded,
+and private notes stay out of the Groq request.
+
+## Compile and apply instructions
+
+1. Add or update the project notes you want reflected in your instructions.
+2. Select **Compile AGENTS.md**. AgentBrief sends eligible notes and the
+   existing unmanaged instructions to Groq as context.
+3. Review the generated section and diff.
+4. Choose **Apply** only when the proposal looks right.
+
+AgentBrief adds or replaces only the section marked with its managed-section
+markers. It does not automatically apply AI output, and it preserves the rest
+of `AGENTS.md`. Review generated instructions carefully before applying them.
+
+## Privacy and deployment
+
+- Notes and the output file are stored on the machine running AgentBrief.
+- When compiling, active public notes and the existing unmanaged content from
+  `AGENTS.md` are sent to Groq. Do not include secrets or sensitive information
+  in those notes or instructions.
+- The Groq API key is read on the server and should never be committed.
+- The development and production servers bind to `127.0.0.1`.
+- AgentBrief has no login or multi-user authorization. Do not expose it directly
+  to a network or the public internet.
+- Back up the `memory/` directory and generated output. Hosting on an
+  ephemeral serverless filesystem or across multiple app instances is
+  unsupported without persistent shared storage and suitable authentication.
+
+## Build and checks
+
+Run the test suite and linter:
 
 ```bash
 npm test
 npm run lint
 ```
 
-The project uses Next.js App Router, React, Tailwind CSS, Zod validation, and
-file-based Markdown storage. There is no database.
+Create and start a production build locally:
+
+```bash
+npm run build
+npm start
+```
+
+## Built with
+
+Next.js App Router, React, Tailwind CSS, Zod, Markdown files on disk, and the
+Groq API. There is no database.
