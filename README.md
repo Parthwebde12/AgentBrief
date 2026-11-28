@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# AgentBrief
 
-## Getting Started
+AgentBrief is a local-first notes manager for engineering decisions, conventions,
+setup instructions, and gotchas. It can compile public notes into an `AGENTS.md`
+file with Groq. Review the proposed changes before applying them.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20.9 or newer
+- A Groq API key to use the compile feature
+
+## Getting started
+
+Install dependencies and start the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Notes can be created,
+edited, searched, filtered by type, and deleted without configuring an API key.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+To compile notes, add your key to `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```dotenv
+GROQ_API_KEY=your-groq-api-key
+```
 
-## Learn More
+The key is read only by the server and must not be committed. Optional settings:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model used to compile notes |
+| `MEMORY_DIR` | `memory` | Directory containing Markdown notes |
+| `OUTPUT_PATH` | `AGENTS.md` | Destination for the reviewed compiled output |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Relative paths are resolved from the project directory.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Notes and privacy
 
-## Deploy on Vercel
+Notes are Markdown files with YAML front matter, stored under `memory/` by type:
+`decisions/`, `conventions/`, `setup/`, and `gotchas/`. The note title generates
+its ID; duplicate IDs are rejected. Notes support the types above, statuses
+`active`, `superseded`, or `draft`, comma-separated tags, a date, and a private
+flag.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Private notes remain local and are excluded from requests to Groq. Public notes
+are sent to Groq only when you choose **Compile AGENTS.md**. The app shows a
+preview and diff; the output file is not changed until you choose **Apply**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Development
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+The project uses Next.js App Router, React, Tailwind CSS, Zod validation, and
+file-based Markdown storage. There is no database.
