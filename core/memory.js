@@ -1,4 +1,13 @@
-import { lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
 import {
@@ -77,6 +86,30 @@ function serializeNote(note) {
   return parsedNote.content.endsWith("\n")
     ? serialized
     : serialized.replace(/\r?\n$/, "");
+}
+
+async function atomicWriteFile(filePath, content) {
+  const tempPath = path.join(
+    path.dirname(filePath),
+    `.${path.basename(filePath)}.${randomUUID()}.tmp`,
+  );
+
+  try {
+    await writeFile(tempPath, content, { encoding: "utf8", flag: "wx" });
+    await rename(tempPath, filePath);
+  } catch (error) {
+    try {
+      await unlink(tempPath);
+    } catch (cleanupError) {
+      if (!isMissingError(cleanupError)) {
+        throw new AggregateError(
+          [error, cleanupError],
+          `Could not write ${filePath} and could not remove ${tempPath}`,
+        );
+      }
+    }
+    throw error;
+  }
 }
 
 async function readNoteFile(filePath, id) {
@@ -232,13 +265,10 @@ export async function updateNote(id, input) {
   const updatedPath = getNotePath(updatedNote.type, safeId);
 
   if (updatedPath === currentPath) {
-    await writeFile(currentPath, serializeNote(updatedNote), "utf8");
+    await atomicWriteFile(currentPath, serializeNote(updatedNote));
   } else {
     await assertDirectory(getCategoryDirectory(updatedNote.type), true);
-    await writeFile(updatedPath, serializeNote(updatedNote), {
-      encoding: "utf8",
-      flag: "wx",
-    });
+    await atomicWriteFile(updatedPath, serializeNote(updatedNote));
 
     try {
       await unlink(currentPath);

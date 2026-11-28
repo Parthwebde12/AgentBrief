@@ -11,9 +11,11 @@ Zod, gray-matter, groq-sdk, diff, react-markdown. No database.
 - Route handlers are thin: validate with Zod, call core/.
 - All logic lives in core/. Only core/ai.js talks to Groq.
 - Notes are files in memory/. Note IDs are generated slugs; reject ".." or slashes.
-- Never send notes with private: true to Groq.
+- Send only active, public notes to Groq; never send notes with private: true.
+- Preserve existing AGENTS.md content outside the AgentBrief-managed section.
 - Validate every API input and every AI response with Zod.
-- AI proposes, user approves: never overwrite AGENTS.md without a preview.
+- AI output is untrusted: validate it and require user approval in the preview
+  before writing AGENTS.md.
 - GROQ_API_KEY stays server-side in .env.local. Never log or commit it.
 - Runs on localhost only. Windows: use node:path.
 

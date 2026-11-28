@@ -6,8 +6,12 @@ import {
   deleteNote,
   updateNote,
 } from "../core/memory.js";
-import { compileAgents } from "../core/ai.js";
-import { writeCompiledOutput } from "../core/output.js";
+import { CompileAgentsError, compileAgents } from "../core/ai.js";
+import {
+  readCompiledOutput,
+  validateAgentBriefPreview,
+  writeCompiledOutput,
+} from "../core/output.js";
 import { parseNoteForm, parseNoteId } from "../core/form-data.js";
 import { compiledAgentsSchema } from "../core/schemas.js";
 
@@ -72,8 +76,16 @@ export async function compileAgentsAction() {
   try {
     return await compileAgents();
   } catch (error) {
-    console.error("Could not compile AGENTS.md", error);
-    return { error: "Could not compile AGENTS.md" };
+    console.error("Could not compile AGENTS.md", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: error && typeof error === "object" ? error.code : undefined,
+    });
+    return {
+      error:
+        error instanceof CompileAgentsError
+          ? error.message
+          : "Could not compile AGENTS.md. Check the notes and server logs.",
+    };
   }
 }
 
@@ -84,11 +96,20 @@ export async function applyAgentsAction(content) {
   }
 
   try {
-    await writeCompiledOutput(result.data.content);
+    const current = await readCompiledOutput();
+    const preview = validateAgentBriefPreview(current, result.data.content);
+    if (!preview.success) {
+      return { error: preview.error };
+    }
+
+    await writeCompiledOutput(preview.content);
     revalidatePath("/");
     return { applied: true };
   } catch (error) {
-    console.error("Could not apply AGENTS.md", error);
-    return { error: "Could not apply AGENTS.md" };
+    console.error("Could not apply AGENTS.md", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: error && typeof error === "object" ? error.code : undefined,
+    });
+    return { error: "Could not apply AGENTS.md. Check server logs." };
   }
 }

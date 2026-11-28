@@ -1,8 +1,9 @@
 # AgentBrief
 
 AgentBrief is a local-first notes manager for engineering decisions, conventions,
-setup instructions, and gotchas. It can compile public notes into an `AGENTS.md`
-file with Groq. Review the proposed changes before applying them.
+setup instructions, and gotchas. It compiles active, public notes into a managed
+section of `AGENTS.md` with Groq. Existing instructions are preserved, and you
+review the complete proposed diff before applying it.
 
 ## Requirements
 
@@ -45,16 +46,34 @@ its ID; duplicate IDs are rejected. Notes support the types above, statuses
 `active`, `superseded`, or `draft`, comma-separated tags, a date, and a private
 flag.
 
-Private notes remain local and are excluded from requests to Groq. Public notes
-are sent to Groq only when you choose **Compile AGENTS.md**. The app shows a
-preview and diff; the output file is not changed until you choose **Apply**.
+Private notes, drafts, and superseded notes are excluded from requests to Groq.
+When you choose **Compile AGENTS.md**, active public notes and the existing
+`AGENTS.md` instructions are sent to Groq so it can avoid duplication. Do not put
+secrets in public notes or in `AGENTS.md`. The app shows a preview and diff; the
+output file is not changed until you choose **Apply**. AI output can be wrong,
+so review the proposal before applying it.
 
-## Development
+## Build and run
+
+```bash
+npm run build
+npm start
+```
+
+The development and production servers bind to `127.0.0.1`. AgentBrief has no
+login or multi-user authorization; do not expose it directly to a network or the
+public internet.
+
+Notes and the generated `AGENTS.md` are stored on local disk. Back up the
+`memory/` directory and the configured output file. Hosting on an ephemeral
+serverless filesystem or multiple app instances is unsupported unless you first
+provide shared persistent storage and suitable authentication.
+
+Run the checks with:
 
 ```bash
 npm test
 npm run lint
-npm run build
 ```
 
 The project uses Next.js App Router, React, Tailwind CSS, Zod validation, and

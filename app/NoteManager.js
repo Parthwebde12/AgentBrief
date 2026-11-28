@@ -316,7 +316,10 @@ export default function NoteManager({ notes }) {
           <div className="flex items-center justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3">
             <div>
               <h2 className="font-semibold">AGENTS.md preview</h2>
-              <p className="mt-1 text-sm text-[#777777]">Review the changes before applying.</p>
+              <p className="mt-1 text-sm text-[#777777]">
+                Existing instructions stay unchanged. Review the AI-generated
+                section before applying it.
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <button
