@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -24,9 +24,10 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function NoteForm({ note, onClose }) {
+function NoteForm({ note }) {
   const [open, setOpen] = useState(true);
   const action = note ? updateNoteAction : createNoteAction;
+  const [state, formAction, pending] = useActionState(action, null);
 
   return (
     <div className="border-t border-[#E5E5E5]">
@@ -42,8 +43,7 @@ function NoteForm({ note, onClose }) {
 
       {open ? (
         <form
-          action={action}
-          onSubmit={note ? undefined : onClose}
+          action={formAction}
           className="px-5 pb-5"
         >
           {note ? <input type="hidden" name="id" value={note.id} /> : null}
@@ -136,21 +136,64 @@ function NoteForm({ note, onClose }) {
               {note ? (
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => setOpen(false)}
                   className="h-9 rounded-md border border-[#E5E5E5] px-3 text-sm"
                 >
                   Cancel
                 </button>
               ) : null}
+              {state?.error ? (
+                <p role="alert" className="text-sm text-[#DC2626]">
+                  {state.error}
+                </p>
+              ) : state?.saved ? (
+                <p role="status" className="text-sm text-[#166534]">
+                  Note saved.
+                </p>
+              ) : null}
               <button
                 type="submit"
-                className="h-9 rounded-md bg-[#2563EB] px-4 text-sm font-semibold text-white"
+                disabled={pending}
+                className="h-9 rounded-md bg-[#2563EB] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {note ? "Save changes" : "Create note"}
+                {pending ? "Saving..." : note ? "Save changes" : "Create note"}
               </button>
             </div>
           </div>
         </form>
+      ) : null}
+    </div>
+  );
+}
+
+function DeleteNoteForm({ note }) {
+  const [state, formAction, pending] = useActionState(deleteNoteAction, null);
+
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <form
+        action={formAction}
+        onSubmit={(event) => {
+          if (!window.confirm(`Delete "${note.title}"?`)) {
+            event.preventDefault();
+          }
+        }}
+      >
+        <input type="hidden" name="id" value={note.id} />
+        <button
+          type="submit"
+          title="Delete note"
+          aria-label="Delete note"
+          disabled={pending}
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-[#E5E5E5] text-[#777777] hover:border-[#DC2626] hover:text-[#DC2626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Trash2 size={16} />
+        </button>
+      </form>
+      {state?.error ? (
+        <p role="alert" className="max-w-56 text-right text-xs text-[#DC2626]">
+          {state.error}
+        </p>
       ) : null}
     </div>
   );
@@ -364,10 +407,7 @@ export default function NoteManager({ notes }) {
 
         <section className="min-w-0 bg-white" aria-label="Note details">
           {creating ? (
-            <NoteForm
-              note={null}
-              onClose={() => setCreating(false)}
-            />
+            <NoteForm note={null} />
           ) : selected ? (
             <>
               <div className="border-b border-[#E5E5E5] px-5 py-4">
@@ -391,32 +431,13 @@ export default function NoteManager({ notes }) {
                       </div>
                     ) : null}
                   </div>
-                  <form
-                    action={deleteNoteAction}
-                    onSubmit={(event) => {
-                      if (!window.confirm(`Delete "${selected.title}"?`)) {
-                        event.preventDefault();
-                      }
-                    }}
-                  >
-                    <input type="hidden" name="id" value={selected.id} />
-                    <button
-                      type="submit"
-                      title="Delete note"
-                      className="flex h-9 w-9 items-center justify-center rounded-md border border-[#E5E5E5] text-[#777777] hover:border-[#DC2626] hover:text-[#DC2626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </form>
+                  <DeleteNoteForm key={selected.id} note={selected} />
                 </div>
               </div>
               <article className="note-content px-5 py-5 text-sm leading-7">
                 <ReactMarkdown>{selected.content}</ReactMarkdown>
               </article>
-              <NoteForm
-                note={selected}
-                onClose={() => setSelectedId(selected.id)}
-              />
+              <NoteForm key={selected.id} note={selected} />
             </>
           ) : (
             <div className="flex min-h-90 flex-col items-center justify-center px-5 text-center text-sm text-[#777777] md:min-h-170">

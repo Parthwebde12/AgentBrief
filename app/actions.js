@@ -8,42 +8,64 @@ import {
 } from "../core/memory.js";
 import { compileAgents } from "../core/ai.js";
 import { writeCompiledOutput } from "../core/output.js";
+import { parseNoteForm, parseNoteId } from "../core/form-data.js";
 import { compiledAgentsSchema } from "../core/schemas.js";
 
-function toTags(value) {
-  return value
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
+function firstIssueMessage(result) {
+  return result.error.issues[0]?.message || "Check the note fields and try again.";
 }
 
-function noteFields(formData) {
-  return {
-    title: String(formData.get("title") || ""),
-    type: String(formData.get("type") || ""),
-    status: String(formData.get("status") || ""),
-    tags: toTags(String(formData.get("tags") || "")),
-    date: String(formData.get("date") || ""),
-    private: formData.get("private") === "on",
-    content: String(formData.get("content") || ""),
-  };
+export async function createNoteAction(previousState, formData) {
+  const fields = parseNoteForm(formData);
+  if (!fields.success) {
+    return { error: firstIssueMessage(fields) };
+  }
+
+  try {
+    await createNote(fields.data);
+    revalidatePath("/");
+    return { saved: true };
+  } catch (error) {
+    console.error("Could not create note", error);
+    return { error: "Could not create note. Check that the title is unique and try again." };
+  }
 }
 
-export async function createNoteAction(formData) {
-  await createNote(noteFields(formData));
-  revalidatePath("/");
+export async function updateNoteAction(previousState, formData) {
+  const id = parseNoteId(formData);
+  if (!id.success) {
+    return { error: "Invalid note ID." };
+  }
+
+  const fields = parseNoteForm(formData);
+  if (!fields.success) {
+    return { error: firstIssueMessage(fields) };
+  }
+
+  try {
+    await updateNote(id.data, fields.data);
+    revalidatePath("/");
+    return { saved: true };
+  } catch (error) {
+    console.error("Could not update note", error);
+    return { error: "Could not update note. Check that the note still exists and try again." };
+  }
 }
 
-export async function updateNoteAction(formData) {
-  const id = String(formData.get("id") || "");
-  await updateNote(id, noteFields(formData));
-  revalidatePath("/");
-}
+export async function deleteNoteAction(previousState, formData) {
+  const id = parseNoteId(formData);
+  if (!id.success) {
+    return { error: "Invalid note ID." };
+  }
 
-export async function deleteNoteAction(formData) {
-  const id = String(formData.get("id") || "");
-  await deleteNote(id);
-  revalidatePath("/");
+  try {
+    await deleteNote(id.data);
+    revalidatePath("/");
+    return { deleted: true };
+  } catch (error) {
+    console.error("Could not delete note", error);
+    return { error: "Could not delete note. Check that the note still exists and try again." };
+  }
 }
 
 export async function compileAgentsAction() {
