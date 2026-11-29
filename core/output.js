@@ -8,9 +8,12 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { diffLines } from "diff";
+import {
+  AGENTBRIEF_SECTION_END,
+  AGENTBRIEF_SECTION_START,
+} from "./agent-exports.js";
 
-export const AGENTBRIEF_SECTION_START = "<!-- BEGIN: AgentBrief compiled notes -->";
-export const AGENTBRIEF_SECTION_END = "<!-- END: AgentBrief compiled notes -->";
+export { AGENTBRIEF_SECTION_END, AGENTBRIEF_SECTION_START };
 
 export function getOutputPath() {
   const configuredPath = process.env.OUTPUT_PATH || "AGENTS.md";

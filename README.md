@@ -95,6 +95,22 @@ AgentBrief adds or replaces only the section marked with its managed-section
 markers. It does not automatically apply AI output, and it preserves the rest
 of `AGENTS.md`. Review generated instructions carefully before applying them.
 
+### Export for other coding agents
+
+After compiling, choose an agent in the preview and download its instruction
+file. Exports include only the generated AgentBrief instructions; they do not
+overwrite files in your project. Move the downloaded file to the displayed
+project path:
+
+| Agent | Project path |
+| --- | --- |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| Cursor | `.cursor/rules/agentbrief.mdc` |
+| Claude Code | `CLAUDE.md` |
+
+The Cursor export is configured as a project-wide rule. Keep any existing
+agent-specific instructions when combining or replacing files.
+
 ## Privacy and deployment
 
 - Notes and the output file are stored on the machine running AgentBrief.
