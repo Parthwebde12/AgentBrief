@@ -1,7 +1,4 @@
-# Design
-Follow the ui-builder skill. Palette: white background, #222 text, #E5E5E5 borders, one blue accent (#2563EB). No gradients or shadows.
 
-<!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
 
@@ -9,4 +6,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
-<!-- END:nextjs-agent-rules -->
+<!-- BEGIN: AgentBrief compiled notes -->
+
+<!-- END: AgentBrief compiled notes -->

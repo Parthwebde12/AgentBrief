@@ -12,6 +12,7 @@ import {
   validateAgentBriefPreview,
   writeCompiledOutput,
 } from "./output.js";
+import { compiledAgentsSchema } from "./schemas.js";
 
 test("compiled section replacement preserves existing rules", () => {
   const existing = "# Project rules\nKeep this content unchanged.\n";
@@ -68,6 +69,20 @@ test("preview application cannot replace base instructions or apply stale output
   assert.equal(stale.success, false);
   assert.match(stale.error, /changed since this preview/i);
   assert.equal(missingSection.success, false);
+});
+
+test("compiled preview validation preserves its trailing newline", () => {
+  const current = "# Existing rules\nKeep this.\n";
+  const proposed = appendAgentBriefSection(current, "- Add a UI rule.");
+  const parsed = compiledAgentsSchema.safeParse({ content: proposed });
+
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data.content, proposed);
+  assert.deepEqual(
+    validateAgentBriefPreview(current, parsed.data.content),
+    { success: true, content: proposed },
+  );
+  assert.equal(compiledAgentsSchema.safeParse({ content: " \n " }).success, false);
 });
 
 test("writeCompiledOutput atomically replaces output without leaving temporary files", async () => {

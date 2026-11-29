@@ -49,6 +49,10 @@ export const updateNoteSchema = noteContentSchema
 
 export const compiledAgentsSchema = z
   .object({
-    content: z.string().trim().min(1).max(200000),
+    content: z
+      .string()
+      .min(1)
+      .max(200000)
+      .refine((content) => content.trim().length > 0, "Content must not be blank"),
   })
   .strict();
