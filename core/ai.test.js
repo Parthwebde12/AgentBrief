@@ -78,6 +78,8 @@ test("buildCompilationMessages includes existing rules and active public notes",
   assert.match(input.existingInstructions, /Do not remove/);
   assert.match(input.activePublicNotes, /Keep mutations in server actions/);
   assert.match(messages[0].content, /do not say that no engineering notes were provided/i);
+  assert.match(messages[0].content, /detailed, well-organized coding guide/i);
+  assert.match(messages[0].content, /Reconcile overlapping and duplicate instructions/i);
 });
 
 test("buildCompilationMessages rejects inputs without active public notes", () => {

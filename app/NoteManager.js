@@ -319,38 +319,29 @@ export default function NoteManager({ notes }) {
   );
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-280 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="mb-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#2563EB]">
-            <BookOpen size={21} strokeWidth={1.8} aria-hidden="true" />
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark">
+            <BookOpen size={22} strokeWidth={1.8} aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2563EB]">
-              Engineering memory
-            </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#222222]">
-                AgentBrief
-              </h1>
-              <span className="rounded-full border border-[#E5E5E5] px-2 py-0.5 text-[11px] font-medium text-[#666666]">
-                Local-first
-              </span>
+          <div>
+            <p className="brand-kicker">Project memory</p>
+            <div className="brand-row">
+              <h1>AgentBrief</h1>
+              <span className="local-pill">Local</span>
             </div>
-            <p className="mt-0.5 text-sm text-[#666666]" aria-live="polite">
-              {notes.length} {notes.length === 1 ? "note" : "notes"} saved locally
-            </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+        <div className="header-actions">
           <button
             type="button"
             onClick={handleCompile}
             disabled={compiling}
-            className="flex h-10 items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3.5 text-sm font-semibold transition-colors hover:bg-[#F7F8FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
+            className="button button-secondary"
           >
-            <Sparkles size={16} className="text-[#2563EB]" aria-hidden="true" />
-            {compiling ? "Compiling..." : "Compile AGENTS.md"}
+            <Sparkles size={17} aria-hidden="true" />
+            {compiling ? "Compiling..." : "Compile instructions"}
           </button>
           <button
             type="button"
@@ -358,9 +349,9 @@ export default function NoteManager({ notes }) {
               setSelectedId(null);
               setCreating(true);
             }}
-            className="flex h-10 items-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+            className="button button-primary"
           >
-            <Plus size={16} />
+            <Plus size={17} aria-hidden="true" />
             New note
           </button>
         </div>
@@ -384,8 +375,8 @@ export default function NoteManager({ notes }) {
             <div>
               <h2 className="font-semibold text-[#222222]">AGENTS.md preview</h2>
               <p className="mt-1 text-sm text-[#777777]">
-                Existing instructions stay unchanged. Review the AI-generated
-                section before applying it.
+                Groq reconciles existing guidance with active public notes into
+                a detailed coding guide. Review it before applying.
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -460,25 +451,22 @@ export default function NoteManager({ notes }) {
         </section>
       ) : null}
 
-      <div className="grid min-h-[520px] overflow-hidden rounded-xl border border-[#E5E5E5] bg-white md:grid-cols-[272px_minmax(0,1fr)]">
+      <div className="workspace">
         <aside
-          className="flex min-h-0 flex-col border-b border-[#E5E5E5] md:border-b-0 md:border-r"
+          className="notes-panel"
           aria-label="Notes"
         >
-          <div className="border-b border-[#E5E5E5] p-4">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="notes-toolbar">
+            <div className="notes-heading">
               <div>
-                <h2 className="text-sm font-semibold text-[#222222]">Your notes</h2>
-                <p className="mt-0.5 text-xs text-[#777777]">Decisions and team context</p>
+                <h2>Your notes</h2>
+                <p>{notes.length} {notes.length === 1 ? "entry" : "entries"} saved</p>
               </div>
-              <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-xs font-semibold text-[#555555]">
-                {notes.length}
-              </span>
             </div>
             <label className="relative block">
               <Search
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777777]"
+                className="search-icon"
                 aria-hidden="true"
               />
               <input
@@ -486,14 +474,14 @@ export default function NoteManager({ notes }) {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search notes"
                 aria-label="Search notes"
-                className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white pl-9 pr-3 text-sm outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                className="search-input"
               />
             </label>
             <select
               value={type}
               onChange={(event) => setType(event.target.value)}
               aria-label="Filter notes by type"
-              className="mt-2 h-10 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 text-sm outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+              className="type-filter"
             >
               <option value="all">All types</option>
               {TYPES.map((item) => (
@@ -504,7 +492,7 @@ export default function NoteManager({ notes }) {
             </select>
           </div>
 
-          <div className="max-h-64 overflow-y-auto md:max-h-[620px]">
+          <div className="notes-list">
             {filtered.map((note) => (
               <button
                 key={note.id}
@@ -514,20 +502,21 @@ export default function NoteManager({ notes }) {
                   setCreating(false);
                 }}
                 aria-current={selectedId === note.id ? "true" : undefined}
-                className={`block w-full border-b border-[#E5E5E5] border-l-2 px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563EB] ${
+                className={`note-row ${
                   selectedId === note.id
-                    ? "border-l-[#2563EB] bg-[#F5F8FF]"
-                    : "border-l-transparent bg-white hover:bg-[#FAFBFD]"
+                    ? "note-row-selected"
+                    : ""
                 }`}
               >
-                <span className="block truncate text-sm font-semibold text-[#222222]">
-                  {note.title}
-                </span>
-                <span className="mt-1.5 flex items-center gap-1.5 text-xs text-[#777777]">
-                  <span className="capitalize">{note.type}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="capitalize">{note.status}</span>
-                </span>
+                <span className={`note-type-dot note-type-${note.type}`} />
+                <div>
+                  <span className="note-row-title">{note.title}</span>
+                  <span className="note-row-meta">
+                    <span className="capitalize">{note.type}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="capitalize">{note.status}</span>
+                  </span>
+                </div>
               </button>
             ))}
             {filtered.length === 0 ? (
@@ -552,7 +541,7 @@ export default function NoteManager({ notes }) {
         </aside>
 
         <section
-          className="min-h-[520px] min-w-0 bg-white"
+          className="detail-panel"
           aria-label="Note details"
         >
           {creating ? (
