@@ -53,7 +53,7 @@ development server after changing environment variables.
 | `GROQ_API_KEY` | — | API key required for compilation |
 | `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model used to compile notes |
 | `MEMORY_DIR` | `memory` | Directory where Markdown notes are stored |
-| `OUTPUT_PATH` | `for example: C:\Users\HP\Desktop\Projects\OtherProject\AGENTS.md` | File where reviewed instructions are written |
+| `OUTPUT_PATH` | `AGENTS.md` | File where reviewed instructions are written |
 
 Relative `MEMORY_DIR` and `OUTPUT_PATH` values are resolved from the AgentBrief
 project directory. `OUTPUT_PATH` can also be an absolute path outside this
