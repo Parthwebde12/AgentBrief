@@ -247,7 +247,9 @@ export default function NoteManager({ notes }) {
     return matchesType && haystack.includes(query.toLowerCase());
   });
 
-  const selected = notes.find((note) => note.id === selectedId) || null;
+  const selected =
+    notes.find((note) => note.id === selectedId) || (!creating ? notes[0] : null);
+  const activeSelectedId = selected?.id || null;
 
   async function handleCompile() {
     setCompiling(true);
@@ -501,9 +503,9 @@ export default function NoteManager({ notes }) {
                   setSelectedId(note.id);
                   setCreating(false);
                 }}
-                aria-current={selectedId === note.id ? "true" : undefined}
+                aria-current={activeSelectedId === note.id ? "true" : undefined}
                 className={`note-row ${
-                  selectedId === note.id
+                  activeSelectedId === note.id
                     ? "note-row-selected"
                     : ""
                 }`}
